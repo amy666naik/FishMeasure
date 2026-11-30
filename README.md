@@ -76,7 +76,9 @@ much faster than the boundary error itself suggests, which is one reason for the
 
 ## Results on real data
 
-The [Colab notebook](notebooks/FishMeasure_Colab.ipynb) trains the models and writes all real-data
+A [quick Colab run](https://colab.research.google.com/github/amy666naik/FishMeasure/blob/main/notebooks/FishMeasure_Colab_quick.ipynb)
+(AutoFish only, about 1.5 hours on a T4, `scripts/quick_run.sh`) produces the headline numbers. The
+[full Colab notebook](notebooks/FishMeasure_Colab.ipynb) trains the models and writes all real-data
 results to `reports/`: mask mAP and length MAE/MAPE on the AutoFish held-out groups (geometry-only with
 ground-truth masks, full pipeline, and with the learned correction), species accuracy, the robustness
 curves, and the indicator analysis.

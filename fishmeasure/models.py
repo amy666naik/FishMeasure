@@ -120,16 +120,21 @@ class YoloSegmenter:
         if res.masks is None or len(res.masks) == 0:
             return []
         H, W = image.shape[:2]
-        data = res.masks.data.cpu().numpy() > 0.5
+        data = res.masks.data  # (N, h, w) tensor; native resolution because retina_masks=True
         scores = res.boxes.conf.cpu().numpy()
         cls = res.boxes.cls.cpu().numpy().astype(int)
+        boxes = res.boxes.xyxy.cpu().numpy()
+        native = tuple(data.shape[1:]) == (H, W)
         dets = []
-        for i in range(len(data)):
-            m = data[i]
-            if m.shape != (H, W):  # fall back to polygons if masks are not at native resolution
+        for i in range(len(scores)):
+            if native:  # copy only the box region to the CPU (a 5 MP mask per fish is slow)
+                bx0, by0, bx1, by1 = boxes[i]
+                x0, y0 = max(0, int(np.floor(bx0)) - 2), max(0, int(np.floor(by0)) - 2)
+                x1, y1 = min(W, int(np.ceil(bx1)) + 2), min(H, int(np.ceil(by1)) + 2)
+                crop = (data[i, y0:y1, x0:x1] > 0.5).cpu().numpy()
+                im = InstanceMask(crop, x0, y0, (H, W)).tight()
+            else:  # fall back to polygons if masks are not at native resolution
                 im = InstanceMask.from_polygons([res.masks.xy[i]], (H, W))
-            else:
-                im = InstanceMask.from_full(m)
             if not im.empty:
                 dets.append(Detection(im, float(scores[i]), res.names.get(int(cls[i]), str(cls[i]))))
         return dets

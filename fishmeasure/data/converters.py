@@ -161,7 +161,11 @@ def convert_autofish(root: str | Path, out: str | Path, annotations: str = "anno
         path = root / fn
         if not path.exists():
             idx = idx or index_images(root)
-            path = resolve_image(root, fn, idx)
+            cands = idx.get(Path(fn).name) or []
+            if len(cands) > 1:
+                raise ValueError(f"Image name {fn!r} matches {len(cands)} files (e.g. {cands[:2]}); "
+                                 "annotations must give the group/set path. Check `fishmeasure inspect`.")
+            path = cands[0] if cands else None
         if path is None:
             continue
         g = re.search(r"group[_-]?(\d+)", str(path), re.I) or re.search(r"group[_-]?(\d+)", fn, re.I)

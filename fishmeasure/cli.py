@@ -265,6 +265,19 @@ def val_seg(weights, data, split, imgsz, out):
     _echo_json(validate_segmenter(weights, data, split, imgsz, out))
 
 
+@main.command("val-cls")
+@click.option("--weights", required=True)
+@click.option("--data", required=True, help="Crops folder from export-crops")
+@click.option("--split", default="test", show_default=True)
+@click.option("--imgsz", type=int, default=224, show_default=True)
+@click.option("--out", default=None)
+def val_cls(weights, data, split, imgsz, out):
+    """Top-1 / top-5 species accuracy of the classifier on crops of a split."""
+    from .train import validate_classifier
+
+    _echo_json(validate_classifier(weights, data, split, imgsz, out))
+
+
 # ========================================================================= evaluation ======
 
 
@@ -419,6 +432,7 @@ def fit_corrector(manifest, out, limit, seg, cls, cls_names, oracle_masks, oracl
     corr = LengthCorrector().fit(frames["train"], frames["val"])
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     corr.save(out)
+    Path(out).with_suffix(".json").write_text(json.dumps(corr.report, indent=2))
     _echo_json(corr.report)
 
 
