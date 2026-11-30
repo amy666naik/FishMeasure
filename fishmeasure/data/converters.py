@@ -151,6 +151,7 @@ def convert_autofish(root: str | Path, out: str | Path, annotations: str = "anno
     anns_by_img: dict[int, list[dict]] = defaultdict(list)
     for a in coco["annotations"]:
         anns_by_img[a["image_id"]].append(a)
+    inferred_subset = _autofish_subsets(coco["images"], anns_by_img, fish_id_key)
     idx = None
     b = ManifestBuilder("autofish", root, "AutoFish (Bengtson et al. 2025); splits follow the paper")
     n_img = 0
@@ -168,10 +169,13 @@ def convert_autofish(root: str | Path, out: str | Path, annotations: str = "anno
             path = cands[0] if cands else None
         if path is None:
             continue
-        g = re.search(r"group[_-]?(\d+)", str(path), re.I) or re.search(r"group[_-]?(\d+)", fn, re.I)
-        group_no = int(g.group(1)) if g else -1
+        if "group" in im and _is_number(im["group"]):
+            group_no = int(im["group"])
+        else:
+            g = re.search(r"group[_-]?(\d+)", str(path), re.I) or re.search(r"group[_-]?(\d+)", fn, re.I)
+            group_no = int(g.group(1)) if g else -1
         set_m = re.search(r"(?<![a-z])(set\s*1|set\s*2|all)(?![a-z])", str(path.relative_to(root)), re.I)
-        subset = set_m.group(1).replace(" ", "").capitalize() if set_m else ""
+        subset = set_m.group(1).replace(" ", "").capitalize() if set_m else inferred_subset.get(im["id"], "")
         calib = calib_by_group.get(f"group_{group_no:02d}") or calib_by_group.get(str(group_no)) or calib_by_group.get("all")
         w, h = (im["width"], im["height"]) if im.get("width") and im.get("height") else image_size(path)
         iid = b.add_image(path, w, h,
@@ -200,6 +204,34 @@ def convert_autofish(root: str | Path, out: str | Path, annotations: str = "anno
     m.data["info"].update({"length_key": length_key, "fish_id_key": fish_id_key, "length_unit_factor_to_cm": to_cm})
     m.save(out)
     return m.summary()
+
+
+def _autofish_subsets(images: list[dict], anns_by_img: dict[int, list[dict]], fish_id_key: str | None) -> dict[int, str]:
+    """Recover AutoFish's Set1 / Set2 / All from the fish IDs in each photo.
+
+    Set1 and Set2 each hold half of a group's fish (separated); All holds every fish (touching,
+    overlapping). File names do not encode the subset, but the fish IDs do.
+    """
+    if fish_id_key is None:
+        return {}
+    ids = {im["id"]: {_ann_value(a, fish_id_key) for a in anns_by_img.get(im["id"], [])} - {None} for im in images}
+    by_group: dict = defaultdict(list)
+    for im in images:
+        by_group[im.get("group", re.search(r"group[_-]?(\d+)", im["file_name"]) and
+                     re.search(r"group[_-]?(\d+)", im["file_name"]).group(1))].append(im["id"])
+    out: dict[int, str] = {}
+    for _, img_ids in by_group.items():
+        total = set().union(*(ids[i] for i in img_ids)) if img_ids else set()
+        if not total:
+            continue
+        separated = [i for i in sorted(img_ids) if len(ids[i]) < 0.75 * len(total)]
+        seed = ids[separated[0]] if separated else set()
+        for i in img_ids:
+            if i not in separated:
+                out[i] = "All"
+            else:
+                out[i] = "Set1" if len(ids[i] & seed) >= 0.5 * max(1, len(ids[i])) else "Set2"
+    return out
 
 
 def _is_number(v) -> bool:

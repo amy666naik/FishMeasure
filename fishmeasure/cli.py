@@ -187,10 +187,12 @@ def fit_scale_cmd(manifest, split, subset, out, limit):
 
     m = Manifest.load(manifest)
     subsets = {s for s in subset.split(",") if s}
+    recs = list(m.images(split))[:limit]
+    if subsets and not any(r.conditions.get("subset") in subsets for r in recs):
+        click.echo(f"no images labelled {sorted(subsets)}; using all {split} images", err=True)
+        subsets = set()
     px, cm = [], []
-    for n, im in enumerate(m.images(split)):
-        if limit and n >= limit:
-            break
+    for im in recs:
         if subsets and im.conditions.get("subset") not in subsets:
             continue
         for g in im.gt_instances():

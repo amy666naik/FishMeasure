@@ -294,3 +294,16 @@ def test_convert_deepfish_and_fishnet(tmp_path):
                   "y_max": [30, 20], "label_l1": ["YFT", "HUMAN"]}).to_csv(fr / "labels.csv", index=False)
     s = convert_fishnet(fr, tmp_path / "fn.json", "labels.csv", images_dir="images")
     assert s["annotations"] == 1 and s["box_only"] == 1
+
+
+def test_autofish_subsets_recovered_from_fish_ids():
+    from fishmeasure.data.converters import _autofish_subsets
+
+    images, anns, iid = [], {}, 0
+    for g in (1, 2):
+        for ids in [[1, 2, 3]] * 2 + [[4, 5, 6]] * 2 + [[1, 2, 3, 4, 5, 6]] * 2:
+            iid += 1
+            images.append({"id": iid, "file_name": f"group_{g:02d}/{iid:05d}.png", "group": g})
+            anns[iid] = [{"fish_id": 100 * g + f} for f in ids]
+    r = _autofish_subsets(images, anns, "fish_id")
+    assert [r[i] for i in range(1, 7)] == ["Set1", "Set1", "Set2", "Set2", "All", "All"]

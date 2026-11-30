@@ -9,7 +9,7 @@ EPOCHS_CLS=${EPOCHS_CLS:-15}
 ROBUST_IMAGES=${ROBUST_IMAGES:-10}
 CORRECTOR_IMAGES=${CORRECTOR_IMAGES:-150}
 RAW=data/raw/autofish
-M=data/processed/autofish.json
+M=data/processed/autofish_v2.json   # v2: subsets inferred from fish IDs
 CAL=data/processed/autofish_scale.json
 mkdir -p data/processed reports models
 step() { echo; echo "=== $(date +%H:%M:%S) $* ==="; }
