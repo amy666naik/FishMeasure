@@ -74,28 +74,33 @@ networks. Full tables: [reports/synthetic_benchmark/RESULTS.md](reports/syntheti
 The erosion result matters for model training: under-segmented fin tips shorten the measured fish
 much faster than the boundary error itself suggests, which is one reason for the learned correction.
 
-## Results on real data
+## Results on real data (quick run)
 
-A [quick Colab run](https://colab.research.google.com/github/amy666naik/FishMeasure/blob/main/notebooks/FishMeasure_Colab_quick.ipynb)
-(AutoFish only, about 1.5 hours on a T4, `scripts/quick_run.sh`) produces the headline numbers. The
-[full Colab notebook](notebooks/FishMeasure_Colab.ipynb) trains the models and writes all real-data
-results to `reports/`: mask mAP and length MAE/MAPE on the AutoFish held-out groups (geometry-only with
-ground-truth masks, full pipeline, and with the learned correction), species accuracy, the robustness
-curves, and the indicator analysis.
+First real-data results, from the [quick Colab run](https://colab.research.google.com/github/amy666naik/FishMeasure/blob/main/notebooks/FishMeasure_Colab_quick.ipynb)
+on a free T4 GPU (`scripts/quick_run.sh`): AutoFish only, YOLO11s-seg for 25 epochs and YOLO11n-cls
+for 15 epochs, trained on the 15 training groups and evaluated on the 5 held-out test groups
+(10, 14, 20, 21, 22): 300 photos, 3,759 fish.
 
-For context, the AutoFish paper (Bengtson et al., 2025) reports a best mask mAP of 89.15 (Swin-B,
-combined test set) and, with predicted masks, length MAE of 0.62 cm on separated fish and 1.38 cm on
-touching fish (MobileNetV2 regression); its skeleton baseline reaches 0.62 cm and 2.43 cm.
+| AutoFish test groups | Result |
+|---|---|
+| Fish found (recall / precision, mask IoU >= 0.5) | 99.3% / 97.9% |
+| Mask mAP50-95 / mAP50 (Ultralytics metric) | 93.6 / 98.9 |
+| Species accuracy in the full pipeline (6 classes) | 99.6% |
+| Length, predicted masks | MAE 1.36 cm (95% CI 1.21-1.52), MAPE 4.1%, median error 0.58 cm |
+| Length, predicted masks + learned correction | **MAE 1.11 cm (95% CI 1.03-1.20), MAPE 3.6% (3.3-3.8)**, bias +0.18 cm |
+| Learned correction on validation groups | MAE 1.18 -> 0.76 cm |
 
-<!--
-After running the notebook, replace this paragraph with your numbers, for example:
+Scale: 24.8 px/cm, fitted on 5,374 separated fish from the training groups only. Confidence intervals
+are cluster-bootstrap intervals with photos as clusters.
 
-| AutoFish test groups (10, 14, 20, 21, 22) | Mask mAP50-95 | Species acc. | Length MAE, separated | Length MAE, touching |
-|---|---|---|---|---|
-| Ground-truth masks (geometry only) | - | - | x.xx cm | x.xx cm |
-| FishMeasure, predicted masks | xx.x | xx.x% | x.xx cm | x.xx cm |
-| + learned correction | xx.x | xx.x% | x.xx cm | x.xx cm |
--->
+For context, the AutoFish paper (Bengtson et al., 2025) reports, on the same test groups with predicted
+masks, a length MAE of 0.99 cm (3.10%) for its best model (MobileNetV2 regression) and 1.51 cm
+(4.59%) for its skeleton baseline, and a best mask mAP of 89.15 (Swin-B). The mAP values come from
+different evaluation code, so they are not directly comparable.
+
+Still to run on real photos: the image-settings experiment and the fisheries indicators (the Colab
+runtime disconnected during that step), the separated-vs-touching breakdown, and the full notebook
+with DeepFish and the Large-Scale Fish Dataset.
 
 ## Quick start
 

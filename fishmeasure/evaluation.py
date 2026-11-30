@@ -96,7 +96,7 @@ def summarise(df: pd.DataFrame, by: list[str] | None = None) -> pd.DataFrame:
     def one(g: pd.DataFrame) -> pd.Series:
         gt_rows = g[g.get("gt_index").notna()] if "gt_index" in g else g.iloc[0:0]
         matched = gt_rows[gt_rows["matched"] == True]  # noqa: E712
-        fp = int(g.get("false_positive", pd.Series(dtype=bool)).fillna(False).sum()) if "false_positive" in g else 0
+        fp = int(g["false_positive"].eq(True).sum()) if "false_positive" in g else 0
         n_gt, n_tp = len(gt_rows), len(matched)
         out = {"n_gt": n_gt, "n_tp": n_tp, "n_fp": fp,
                "recall": n_tp / n_gt if n_gt else np.nan,

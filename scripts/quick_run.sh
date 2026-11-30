@@ -13,7 +13,12 @@ RAW=data/raw/autofish
 M=data/processed/autofish_v2.json   # v2: subsets inferred from fish IDs
 CAL=data/processed/autofish_scale.json
 mkdir -p data/processed reports models
-step() { echo; echo "=== $(date +%H:%M:%S) $* ==="; }
+step() { echo; echo "=== $(date +%H:%M:%S) $* ==="; save; }
+# Optional: PERSIST=/content/drive/MyDrive/FishMeasure keeps models, reports and the manifest on
+# Google Drive, so a Colab disconnect does not lose finished steps.
+save() { if [ -n "${PERSIST:-}" ]; then mkdir -p "$PERSIST"; cp -ru models reports data/processed "$PERSIST"/ 2>/dev/null || true; fi; }
+if [ -n "${PERSIST:-}" ] && [ -d "$PERSIST" ]; then cp -rn "$PERSIST"/models "$PERSIST"/reports . 2>/dev/null || true;
+  mkdir -p data && cp -rn "$PERSIST"/processed data/ 2>/dev/null || true; fi
 
 step "1/9 download AutoFish (annotations + 25 labelled groups)"
 if [ ! -f "$RAW/annotations.json" ]; then
@@ -35,8 +40,11 @@ step "3/9 pixels-per-cm from TRAINING groups only"
 [ -f "$CAL" ] || fishmeasure fit-scale --manifest "$M" --split train --out "$CAL"
 
 step "4/9 export YOLO segmentation data and species crops"
-[ -f data/yolo_seg/data.yaml ] || fishmeasure export-yolo --manifest "$M" --out data/yolo_seg --max-side 1280
-[ -f data/crops/crops_summary.yaml ] || fishmeasure export-crops --manifest "$M" --out data/crops --min-count 20
+# (skipped when the trained model and its test metrics already exist, e.g. restored from Drive)
+if [ ! -f data/yolo_seg/data.yaml ] && { [ ! -f models/fish_seg.pt ] || [ ! -f reports/autofish_seg_test.json ]; }; then
+  fishmeasure export-yolo --manifest "$M" --out data/yolo_seg --max-side 1280; fi
+if [ ! -f data/crops/crops_summary.yaml ] && { [ ! -f models/species_cls.pt ] || [ ! -f reports/autofish_cls_test.json ]; }; then
+  fishmeasure export-crops --manifest "$M" --out data/crops --min-count 20; fi
 
 step "5/9 train the class-agnostic segmenter (${EPOCHS_SEG} epochs)"
 [ -f models/fish_seg.pt ] || fishmeasure train-seg --data data/yolo_seg/data.yaml --model yolo11s-seg.pt \
@@ -70,4 +78,5 @@ step "9/9 fisheries indicators"
     --out reports/indicators_v2
 
 python scripts/print_results.py
+save
 echo "=== $(date +%H:%M:%S) done ==="
