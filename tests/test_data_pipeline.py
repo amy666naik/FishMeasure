@@ -307,3 +307,21 @@ def test_autofish_subsets_recovered_from_fish_ids():
             anns[iid] = [{"fish_id": 100 * g + f} for f in ids]
     r = _autofish_subsets(images, anns, "fish_id")
     assert [r[i] for i in range(1, 7)] == ["Set1", "Set1", "Set2", "Set2", "All", "All"]
+
+
+def test_classifier_receives_square_crops_like_training():
+    """Training crops are 320 px letterboxed squares; inference crops must be the same."""
+    seen = []
+
+    class Spy:
+        def predict(self, crops, context=None):
+            seen.extend(c.shape for c in crops)
+            return [("x", 1.0)] * len(crops)
+
+    board = MarkerBoard.preset("large")
+    sc = generate_scene(np.random.default_rng(9), board, n_fish=2)
+    H, W = sc.image.shape[:2]
+    gt = [InstanceMask.from_polygons([p], (H, W)) for p in sc.polygons_px]
+    pipe = FishMeasurePipeline(OracleSegmenter(), Spy(), calibration=board_provider(board))
+    pipe.run(sc.image, context={"gt_masks": gt})
+    assert seen and all(s[:2] == (320, 320) for s in seen)

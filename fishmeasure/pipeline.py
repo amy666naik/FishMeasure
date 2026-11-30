@@ -82,7 +82,7 @@ class FishMeasurePipeline:
     def __init__(self, segmenter: Segmenter, classifier: Classifier | None = None,
                  calibration: CalibrationProvider | None = None, method: str = "midline", res: float = 20.0,
                  corrector: LengthCorrector | None = None, species_params: dict[str, SpeciesParams] | None = None,
-                 min_score: float = 0.25, min_area_px: int = 200, border_px: int = 3):
+                 min_score: float = 0.25, min_area_px: int = 200, border_px: int = 3, crop_size: int = 320):
         self.segmenter = segmenter
         self.classifier = classifier
         self.calibration = calibration
@@ -93,6 +93,7 @@ class FishMeasurePipeline:
         self.min_score = min_score
         self.min_area_px = min_area_px
         self.border_px = border_px
+        self.crop_size = crop_size  # must match export_crops(out_size=...) used for training
 
     def run(self, image: np.ndarray, calibration: Calibration | None = None, context: dict | None = None) -> tuple[list[FishResult], Calibration | None]:
         context = dict(context or {})
@@ -102,7 +103,7 @@ class FishMeasurePipeline:
                 if d.score >= self.min_score and d.mask.area >= self.min_area_px]
         species: list[tuple[str | None, float | None]] = [(None, None)] * len(dets)
         if self.classifier is not None and dets:
-            crops = [canonical_crop(image, d.mask) for d in dets]
+            crops = [canonical_crop(image, d.mask, out_size=self.crop_size) for d in dets]
             species = self.classifier.predict(crops, {**context, "detections": dets})
         H, W = image.shape[:2]
         results = []

@@ -51,8 +51,8 @@ if cls:
 print("\n## Length (MAE cm / MAPE %, n fish)")
 print("| run | all: MAE (95% CI) | all: MAPE | separated | touching | recall | species acc |")
 print("|---|---|---|---|---|---|---|")
-for run, label in (("autofish_test_oracle", "ground-truth masks (geometry only)"), ("autofish_test", "predicted masks"),
-                   ("autofish_test_corrected", "predicted masks + learned correction")):
+for run, label in (("autofish_test_oracle", "ground-truth masks (geometry only)"), ("autofish_test_v2", "predicted masks"),
+                   ("autofish_test_corrected_v2", "predicted masks + learned correction")):
     s = load(R / run / "summary.json")
     if not s:
         continue
@@ -66,7 +66,7 @@ if corr:
     print(f"\nlearned correction (validation groups): MAE {fmt(corr.get('val_mae_raw_cm'))} -> {fmt(corr.get('val_mae_corrected_cm'))} cm, "
           f"used: {corr.get('use_corrector')}")
 
-rob = R / "robustness" / "robustness_summary.csv"
+rob = R / "robustness_v2" / "robustness_summary.csv"
 if rob.exists():
     df = pd.read_csv(rob)
     print("\n## Image-settings experiment: length MAPE % by severity level (0 = original photo)")
@@ -78,6 +78,6 @@ if rob.exists():
         print("\n## Camera tilt: with vs without perspective correction (MAPE %)")
         print(t.to_string(index=False))
 
-ind = R / "indicators" / "INDICATORS.md"
+ind = R / "indicators_v2" / "INDICATORS.md"
 if ind.exists():
     print("\n" + ind.read_text())
