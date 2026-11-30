@@ -1,0 +1,7 @@
+# Factors for `fishmeasure field-design`. Every fish is photographed under every combination
+# (or a random fraction of them with --fraction). Keep the measuring board in every photo.
+factors:
+  angle_deg: [0, 20, 40]          # phone tilt from straight down
+  height_cm: [50, 100]            # lens height above the board
+  lighting: [shade, direct_sun]
+  background: [board, deck]       # fish on the board vs on a wet deck/tray next to it

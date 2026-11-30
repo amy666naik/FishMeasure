@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fishmeasure"
+version = "0.1.0"
+description = "Species identification and calibrated length measurement of fish from catch photos, with an image-conditions experiment and fisheries indicators."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ameena Naik" }]
+keywords = ["fisheries", "computer vision", "instance segmentation", "fish length", "catch monitoring", "coral reef"]
+dependencies = [
+  "numpy>=1.24",
+  "opencv-python>=4.8",
+  "scipy>=1.10",
+  "scikit-image>=0.21",
+  "scikit-learn>=1.3",
+  "pandas>=2.2",
+  "matplotlib>=3.7",
+  "pyyaml>=6.0",
+  "click>=8.1",
+  "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+train = ["ultralytics>=8.3", "huggingface_hub>=0.23"]
+stats = ["statsmodels>=0.14"]
+app = ["streamlit>=1.35"]
+dev = ["pytest>=7", "ruff>=0.4"]
+all = ["fishmeasure[train,stats,app,dev]"]
+
+[project.scripts]
+fishmeasure = "fishmeasure.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fishmeasure*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008", "B023", "B905"]

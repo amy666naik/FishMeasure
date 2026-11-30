@@ -1,0 +1,86 @@
+# Species taxonomy and fisheries parameters used by FishMeasure.
+#
+# label_maps: dataset label -> species name used for training/evaluation (null = drop the label).
+#   Scientific names are used where the identity is unambiguous; otherwise a descriptive name
+#   is kept rather than guessing a species.
+# fisheries: parameters for weight and Froese (2004) indicators.
+#   lmax_cm   maximum reported total length (FishBase "Max length", TL)
+#   lm_cm     length at first maturity (FishBase "Maturity: Lm")
+#   lwr_a/b   FishBase Bayesian length-weight relationship, W (g) = a * TL (cm) ^ b
+#   Values were read from the FishBase species summary pages on 2026-12-01. Check them before
+#   using results for management; stock-specific values may differ. Add Red Sea species here
+#   the same way (e.g. Lethrinus, Plectropomus, Siganus) when you have labelled photos of them.
+
+label_maps:
+  autofish:
+    cod: Gadus morhua
+    Cod: Gadus morhua
+    haddock: Melanogrammus aeglefinus
+    Haddock: Melanogrammus aeglefinus
+    whiting: Merlangius merlangus
+    Whiting: Merlangius merlangus
+    hake: Merluccius merluccius
+    Hake: Merluccius merluccius
+    horse_mackerel: Trachurus trachurus
+    horse mackerel: Trachurus trachurus
+    Horse mackerel: Trachurus trachurus
+    saithe: Pollachius virens
+    Saithe: Pollachius virens
+    other: null
+    Other: null
+  largescale:
+    Gilt-Head Bream: Sparus aurata
+    Hourse Mackerel: Trachurus trachurus
+    Horse Mackerel: Trachurus trachurus
+    Red Mullet: Mullus barbatus
+    Striped Red Mullet: Mullus surmuletus
+    Sea Bass: Dicentrarchus labrax
+    Black Sea Sprat: black sea sprat (LSF)
+    Red Sea Bream: red sea bream (LSF)
+    Trout: trout (LSF)
+    Shrimp: null
+  deepfish: {}   # DeepFish categories are already scientific names
+
+fisheries:
+  Gadus morhua:
+    common: Atlantic cod
+    lmax_cm: 200
+    lm_cm: 65.4
+    lwr_a: null          # not captured; copy the Bayesian a, b from https://fishbase.se/summary/69
+    lwr_b: null
+    source: FishBase summary 69
+  Melanogrammus aeglefinus:
+    common: Haddock
+    lmax_cm: 112
+    lm_cm: 34.9
+    lwr_a: 0.00661
+    lwr_b: 3.08
+    source: FishBase summary 1381
+  Merlangius merlangus:
+    common: Whiting
+    lmax_cm: 91.5
+    lm_cm: 28.2
+    lwr_a: 0.00617
+    lwr_b: 3.06
+    source: FishBase summary 29
+  Merluccius merluccius:
+    common: European hake
+    lmax_cm: 140
+    lm_cm: 42.1
+    lwr_a: 0.00513
+    lwr_b: 3.11
+    source: FishBase summary 30
+  Trachurus trachurus:
+    common: Atlantic horse mackerel
+    lmax_cm: 70
+    lm_cm: 22.9
+    lwr_a: 0.00813
+    lwr_b: 2.96
+    source: FishBase summary 1365
+  Pollachius virens:
+    common: Saithe
+    lmax_cm: 130
+    lm_cm: 39.1
+    lwr_a: 0.00661
+    lwr_b: 3.06
+    source: FishBase summary 1343
