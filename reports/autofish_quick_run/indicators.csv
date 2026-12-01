@@ -1,0 +1,7 @@
+species,common,n_measurements,lm_cm,lopt_cm,pmat_true_pct,pmat_measured_pct,popt_true_pct,popt_measured_pct,pmega_true_pct,pmega_measured_pct,weight_true_kg,weight_measured_kg
+Gadus morhua,cod,829,65.40,135.34,0.00,0.00,0.00,0.00,0.00,0.00,,
+Melanogrammus aeglefinus,haddock,995,34.90,74.68,12.06,8.54,0.00,0.00,0.00,0.00,251.75,252.83
+Merlangius merlangus,whiting,838,28.20,60.69,100.00,99.64,0.00,0.00,0.00,0.00,313.29,318.46
+Merluccius merluccius,hake,396,42.10,93.88,40.15,43.18,0.00,0.00,0.00,0.00,228.37,220.76
+Pollachius virens,saithe,80,39.10,87.01,100.00,95.00,0.00,0.00,0.00,0.00,51.19,51.20
+Trachurus trachurus,horse mackerel,439,22.90,46.12,100.00,99.77,0.00,0.23,0.00,0.00,122.55,116.30

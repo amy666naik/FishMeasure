@@ -98,9 +98,88 @@ masks, a length MAE of 0.99 cm (3.10%) for its best model (MobileNetV2 regressio
 (4.59%) for its skeleton baseline, and a best mask mAP of 89.15 (Swin-B). The mAP values come from
 different evaluation code, so they are not directly comparable.
 
-Still to run on real photos: the image-settings experiment and the fisheries indicators (the Colab
-runtime disconnected during that step), the separated-vs-touching breakdown, and the full notebook
-with DeepFish and the Large-Scale Fish Dataset.
+All numbers from this run, and how they were produced: [reports/autofish_quick_run/](reports/autofish_quick_run/).
+
+### Separated vs touching fish
+
+AutoFish photographs each group of fish both spread out (Set1, Set2) and piled together so that they
+touch and overlap (All). Each column covers about 1,870 fish:
+
+| Length error (MAE / MAPE) | Separated fish | Touching fish |
+|---|---|---|
+| Ground-truth masks (geometry only) | 0.57 cm / 1.75% | 1.82 cm / 5.64% |
+| Predicted masks | **0.56 cm / 1.71%** | 2.18 cm / 6.55% |
+| Predicted masks + learned correction | 0.76 cm / 2.53% | 1.47 cm / 4.64% |
+
+* On separated fish the trained segmenter measures as well as the annotated masks (1.71% vs 1.75%).
+* Touching fish carry most of the error even with ground-truth masks: the part of a fish hidden under
+  another one cannot be measured from its visible outline.
+* The learned correction helps touching fish (6.55% to 4.64%) but over-corrects separated ones (1.71% to
+  2.53%), because it cannot tell which case it is looking at. Next step: give it a "touches another
+  fish" feature from the predicted masks. In the field, laying the fish apart is the simplest fix.
+
+### Image-settings experiment on real photos
+
+The first 10 separated-fish photos of the test groups (120 fish) were degraded on purpose, 9 photo
+conditions at 4 severity levels (`fishmeasure robustness`), and the full pipeline (with the learned
+correction) was run again on every copy. Blur sizes are per 1,000 px of image width. Camera
+tilt is simulated by warping the photo: "perspective-corrected" uses the exact warp, which is what a
+detected measuring board provides (board detection itself is tested in the synthetic benchmark), and
+"no correction" keeps the original px/cm scale. Length error on the untouched photos: 4.4% MAPE.
+
+<p>
+<img src="reports/autofish_quick_run/fig_real_tilt.png" width="44%">
+<img src="reports/autofish_quick_run/fig_real_conditions.png" width="54%">
+</p>
+
+| Condition (setting at level 4) | MAPE, level 3 | MAPE, level 4 | Fish found, level 4 |
+|---|---|---|---|
+| Camera tilt, no perspective correction (40 degrees) | 17.8% | **27.5%** | 100% |
+| Camera tilt, perspective-corrected (40 degrees) | 4.6% | 5.5% | 100% |
+| Motion blur (41 px streak) | 14.1% | **24.0%** | **25%** |
+| Out of focus (blur sigma 8 px) | 4.5% | **20.9%** | 78.3% |
+| Sensor noise (sd 35 grey levels) | 6.4% | **15.2%** | 62.5% |
+| Hand over one end (30% of the fish hidden) | 10.3% | 11.9% | 85% |
+| Glare (6 specular spots) | 4.4% | 4.8% | 100% |
+| Underexposed (0.1x light) / overexposed (5x light) | 4.5% / 4.4% | 4.5% / 4.3% | 100% |
+| Lower resolution (0.2x width and height) | 4.2% | 4.1% | 100% |
+
+MAPE is computed over the fish that were still found. What this means for taking photos in the field:
+
+* **Correct for perspective.** Without it the error is 7.8% at 10 degrees of tilt and 12.7% at
+  20 degrees; with it, 4.4-4.6% up to 30 degrees. This is what the printed board is for.
+* **Motion blur is the main photo risk.** A streak of about 2% of the frame width loses a quarter of
+  the fish and triples the error. A steady phone and enough light for a short exposure matter more
+  than exposure settings.
+* **Exposure, glare and resolution barely mattered** on these indoor photos. The field pilot
+  ([docs/field_protocol.md](docs/field_protocol.md)) tests whether midday sun on wet fish behaves the same.
+* **Keep both ends of the fish visible.** Hiding 10% of the length adds about 3 points of error.
+
+### Fisheries indicators from measured lengths
+
+Froese (2004) maturity indicator Pmat (share of fish longer than the length at first maturity Lm,
+from FishBase), computed from measured and from true lengths on the test groups (predicted masks +
+learned correction). Counts are fish measurements: each fish appears in several photos.
+
+| Species | Measurements | Lm (cm) | Pmat, true lengths | Pmat, measured lengths | Summed weight, measured vs true |
+|---|---|---|---|---|---|
+| Haddock | 995 | 34.9 | 12.1% | 8.5% | +0.4% |
+| Whiting | 838 | 28.2 | 100% | 99.6% | +1.7% |
+| Hake | 396 | 42.1 | 40.2% | 43.2% | -3.3% |
+| Horse mackerel | 439 | 22.9 | 100% | 99.8% | -5.1% |
+| Saithe | 80 | 39.1 | 100% | 95.0% | +0.0% |
+| Cod | 829 | 65.4 | 0% | 0% | not computed |
+
+Pmat moves by 3-5 percentage points for haddock, hake and saithe, which have many fish close to Lm,
+and by less than half a point for whiting and horse mackerel, whose fish are well above it. The
+optimum-length and mega-spawner indicators (Popt, Pmega) are zero for these small fish and stay at
+zero, except one horse mackerel (0.2%). Cod weight is not computed because its length-weight
+parameters were added after this run.
+
+Still to run: the broader image-settings test (25 photos spread over all five test groups and all
+13 conditions, now the default of `scripts/quick_run.sh`), a length correction that knows whether a
+fish touches another, the full notebook with DeepFish and the Large-Scale Fish Dataset, and the field
+pilot on Red Sea catch photos.
 
 ## Quick start
 
@@ -165,7 +244,8 @@ severity levels of 13 conditions: Gaussian and motion blur, under- and over-expo
 sensor noise, JPEG compression, colour cast, specular glare, camera tilt, in-plane rotation,
 resolution (distance) and occlusion. Geometric changes transform the ground truth and the calibration
 exactly; for camera tilt every fish is also measured *without* perspective correction. Outputs are
-recall, species accuracy and length MAPE with cluster-bootstrap CIs per condition and level.
+recall, species accuracy and length MAPE with cluster-bootstrap CIs per condition and level. First
+results on real photos are [above](#image-settings-experiment-on-real-photos).
 
 **Field pilot** ([docs/field_protocol.md](docs/field_protocol.md)): a randomised photo schedule
 (`fishmeasure field-design`) crossing phone angle, height, lighting and background for each
@@ -201,16 +281,18 @@ fishmeasure/            calibration.py, measure.py      plane calibration and le
                         data/                           dataset converters, leakage-safe splits, YOLO export
 configs/                species taxonomy + FishBase parameters, field design
 docs/                   method, datasets, field protocol
-notebooks/              end-to-end Colab notebook
+notebooks/              Colab notebooks: full study and quick AutoFish run
 app/                    Streamlit demo
-reports/                generated results (synthetic benchmark included)
+reports/                results: synthetic benchmark, AutoFish quick-run numbers and figures
+scripts/                data download, quick run, results printout, README figures
 tests/                  pytest suite (runs in CI without PyTorch)
 ```
 
 ## Limitations
 
-* The geometry is validated on synthetic photos; real-data accuracy depends on the trained models and
-  must be read from `reports/` after training.
+* Real-photo results so far come from AutoFish only (indoor photos of North Sea species) and a short
+  training run, and the image-settings test used 10 photos (120 fish). Accuracy on Red Sea species and
+  on phone photos at landing sites is untested until the field pilot.
 * The plane assumption holds for fish lying flat on the board; deep-bodied or curled fish, and fish
   off the board, add error that the field pilot is designed to measure.
 * DeepFish sizes are image-based estimates, not physical measurements.

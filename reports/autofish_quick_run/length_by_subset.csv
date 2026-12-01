@@ -1,0 +1,10 @@
+masks,subset,n_fish,mae_cm,mae_ci_low,mae_ci_high,mape_pct,recall,species_acc
+ground truth (geometry only),all,3759,1.20,1.07,1.32,3.70,1.000,1.000
+ground truth (geometry only),separated,1879,0.57,,,1.75,,
+ground truth (geometry only),touching,1880,1.82,,,5.64,,
+predicted,all,3734,1.36,1.21,1.52,4.12,0.993,0.996
+predicted,separated,1878,0.56,,,1.71,,
+predicted,touching,1856,2.18,,,6.55,,
+predicted + learned correction,all,3734,1.11,1.03,1.20,3.58,0.993,0.996
+predicted + learned correction,separated,1878,0.76,,,2.53,,
+predicted + learned correction,touching,1856,1.47,,,4.64,,

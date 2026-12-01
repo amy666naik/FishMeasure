@@ -63,9 +63,24 @@ The practical output is a short photo guideline ("keep the phone within 20 degre
 avoid direct sun or use a shade cloth, keep the fish on the board") backed by effect sizes with
 confidence intervals.
 
+## What the AutoFish photos already suggest
+
+The image-settings experiment on real AutoFish photos (README, "Image-settings experiment on real
+photos") gives starting hypotheses for the pilot:
+
+* Without perspective correction, length error grows from 4.4% to 12.7% at 20 degrees of tilt and
+  27.5% at 40 degrees; with it, it stays at 4.4-5.5%. Keep the markers in every photo.
+* Motion blur is the largest photo effect: a streak of about 2% of the frame width loses a quarter of
+  the fish. Hold the phone still and avoid dim light that forces long exposures.
+* Exposure, glare spots and lower resolution barely changed the error on those indoor photos. The
+  lighting factor tests whether that holds in direct sun.
+* Touching fish are measured nearly four times worse than separated ones (6.6% vs 1.7%), so lay the
+  fish apart on the board.
+
 ## Notes for a Red Sea landing site
 
-* Midday sun on wet fish produces specular glare. Shade or an overcast-style diffuser helps; the
-  `glare` perturbation in the robustness experiment estimates how much it matters.
+* Midday sun on wet fish produces specular glare. Shade or an overcast-style diffuser helps. Simulated
+  glare spots barely mattered on the AutoFish photos (4.4% to 4.8% error), but real sun glare on wet
+  fish is stronger and covers more of the body, so the pilot measures it directly.
 * Many reef fish (groupers, emperors, parrotfish) are deep-bodied; record whether the tail is spread.
 * Keep the board clean and dry so markers stay detectable; carry a spare print.
