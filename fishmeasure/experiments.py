@@ -283,6 +283,9 @@ def run_robustness(images: Iterable, pipeline, calibration_for: Callable, out: s
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
+    images = list(images)
+    total = min(len(images), max_images) if max_images else len(images)
+    t0 = time.time()
     for n, rec in enumerate(images):
         if max_images and n >= max_images:
             break
@@ -290,9 +293,16 @@ def run_robustness(images: Iterable, pipeline, calibration_for: Callable, out: s
         gt = rec.gt_instances()
         calib = calibration_for(rec)
         base_cal = calib if (calib is None or calib.K is None) else Calibration(calib.H, calib.kind)
-        H, W = img.shape[:2]
+        original = None  # level 0 is the untouched photo: run it once and reuse it for every condition
         for pert in perturbations:
             for lv in levels:
+                if lv == 0:
+                    if original is None:
+                        meta0 = {"image_id": rec.id, "dataset": rec.dataset, "group": rec.group}
+                        original = evaluate_image(pipeline, img, gt, calib, meta0, iou_thr)
+                    param0 = P.apply(pert, img[:2, :2], 0, np.random.default_rng(0)).param
+                    rows.extend({**r, "perturbation": pert, "level": 0, "param": param0} for r in original)
+                    continue
                 rng = np.random.default_rng([seed, n, lv, zlib.crc32(pert.encode())])
                 boxes = [g.mask.bbox for g in gt] if pert == "occlusion" else None
                 pr = P.apply(pert, img, lv, rng, boxes=boxes)
@@ -306,6 +316,7 @@ def run_robustness(images: Iterable, pipeline, calibration_for: Callable, out: s
                 meta = {"image_id": rec.id, "dataset": rec.dataset, "group": rec.group, "perturbation": pert,
                         "level": lv, "param": pr.param}
                 rows.extend(evaluate_image(pipeline, pr.image, gtt, cal, meta, iou_thr, extra, occluders=pr.occluders))
+        print(f"robustness: photo {n + 1}/{total} done ({time.time() - t0:.0f} s)", flush=True)
         if (n + 1) % 10 == 0:
             pd.DataFrame(rows).to_csv(out / "robustness_rows.partial.csv", index=False)
     df = pd.DataFrame(rows)

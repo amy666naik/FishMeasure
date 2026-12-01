@@ -67,14 +67,18 @@ def _from_gamma(lin):
     return _u8(255.0 * np.clip(lin, 0, 1) ** (1 / 2.2))
 
 
+def _exposure(img, g):
+    # gain 1 returns the photo untouched (the gamma round trip alone would change some pixels by 1)
+    out = img if g == 1.0 else _from_gamma(_gamma_space(img) * g)
+    return Perturbed(out, param=g, note="exposure gain")
+
+
 def underexpose(img, level, rng):
-    g = [1.0, 0.6, 0.35, 0.2, 0.1][level]
-    return Perturbed(_from_gamma(_gamma_space(img) * g), param=g, note="exposure gain")
+    return _exposure(img, [1.0, 0.6, 0.35, 0.2, 0.1][level])
 
 
 def overexpose(img, level, rng):
-    g = [1.0, 1.6, 2.4, 3.5, 5.0][level]
-    return Perturbed(_from_gamma(_gamma_space(img) * g), param=g, note="exposure gain")
+    return _exposure(img, [1.0, 1.6, 2.4, 3.5, 5.0][level])
 
 
 def low_contrast(img, level, rng):

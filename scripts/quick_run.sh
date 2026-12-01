@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Short end-to-end run on AutoFish only (about 1.5 hours on a Colab T4).
+# The Colab quick notebook starts it in the background, so a dropped browser connection does not stop it.
 # v2 output folders: species crops at inference now match the training crops (320 px squares).
 # Every step is skipped if its output already exists, so after a fix or a disconnect you can
 # simply run the script again and it resumes where it stopped.
-#   EPOCHS_SEG=25 EPOCHS_CLS=15 ROBUST_IMAGES=10 bash scripts/quick_run.sh
+#   EPOCHS_SEG=25 EPOCHS_CLS=15 ROBUST_IMAGES=25 bash scripts/quick_run.sh
 set -euo pipefail
 EPOCHS_SEG=${EPOCHS_SEG:-25}
 EPOCHS_CLS=${EPOCHS_CLS:-15}
-ROBUST_IMAGES=${ROBUST_IMAGES:-10}
+ROBUST_IMAGES=${ROBUST_IMAGES:-25}
 CORRECTOR_IMAGES=${CORRECTOR_IMAGES:-150}
 RAW=data/raw/autofish
 M=data/processed/autofish_v2.json   # v2: subsets inferred from fish IDs
@@ -67,10 +68,10 @@ step "7/9 length on the held-out groups: geometry only, full pipeline, learned c
 [ -f reports/autofish_test_corrected_v2/summary.json ] || fishmeasure evaluate --manifest "$M" --split test \
     --calib "$CAL" --corrector models/length_corrector.joblib --out reports/autofish_test_corrected_v2
 
-step "8/9 image-settings experiment (${ROBUST_IMAGES} test photos)"
+step "8/9 image-settings experiment (${ROBUST_IMAGES} test photos spread over the 5 test groups, 13 conditions x 4 levels)"
 [ -f reports/robustness_v2/robustness_summary.csv ] || fishmeasure robustness --manifest "$M" --split test \
     --calib "$CAL" --corrector models/length_corrector.joblib --max-images "$ROBUST_IMAGES" \
-    --perturbations gaussian_blur,motion_blur,underexpose,overexpose,glare,sensor_noise,camera_tilt,downscale,occlusion \
+    --perturbations all --sample spread \
     --out reports/robustness_v2
 
 step "9/9 fisheries indicators"

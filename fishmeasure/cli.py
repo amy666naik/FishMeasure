@@ -299,6 +299,25 @@ def _build_pipeline(seg, cls, cls_names, oracle_masks, oracle_species, corrector
     return FishMeasurePipeline(segmenter, classifier, method=method, corrector=corr, species_params=params)
 
 
+def spread_sample(recs: list, k: int, seed: int = 0) -> list:
+    """Pick ``k`` photos round-robin across groups (shuffled within each group).
+
+    The manifest lists photos group by group, so "the first k" would all come from one group;
+    this keeps a small sample representative of every held-out group.
+    """
+    rng = np.random.default_rng(seed)
+    groups: dict[str, list] = {}
+    for r in recs:
+        groups.setdefault(str(r.group), []).append(r)
+    queues = [[g[i] for i in rng.permutation(len(g))] for _, g in sorted(groups.items())]
+    picked: list = []
+    while len(picked) < k and any(queues):
+        for q in queues:
+            if q and len(picked) < k:
+                picked.append(q.pop(0))
+    return picked
+
+
 def _calibration_resolver(calib_path, board_spec):
     from .calibration import Calibration, MarkerBoard, calibrate_from_board
 
@@ -445,9 +464,12 @@ def fit_corrector(manifest, out, limit, seg, cls, cls_names, oracle_masks, oracl
 @click.option("--perturbations", default="all", show_default=True, help="Comma list or 'all'")
 @click.option("--max-images", type=int, default=40, show_default=True)
 @click.option("--subset", default="Set1,Set2", show_default=True)
+@click.option("--sample", type=click.Choice(["spread", "first"]), default="spread", show_default=True,
+              help="spread: take photos round-robin across groups (shuffled with --seed); first: manifest order")
+@click.option("--seed", type=int, default=0, show_default=True)
 @model_options
-def robustness(manifest, split, out, perturbations, max_images, subset, seg, cls, cls_names, oracle_masks, oracle_species,
-               corrector, species_config, calib, board, imgsz, conf):
+def robustness(manifest, split, out, perturbations, max_images, subset, sample, seed, seg, cls, cls_names, oracle_masks,
+               oracle_species, corrector, species_config, calib, board, imgsz, conf):
     """The image-settings experiment: re-run the pipeline on degraded copies of test photos."""
     from . import perturb as P
     from .data.manifest import Manifest
@@ -458,6 +480,10 @@ def robustness(manifest, split, out, perturbations, max_images, subset, seg, cls
     resolve = _calibration_resolver(calib, board)
     subsets = set(subset.split(",")) if subset else None
     recs = [r for r in m.images(split) if not subsets or r.conditions.get("subset") in subsets]
+    if sample == "spread" and max_images and len(recs) > max_images:
+        recs = spread_sample(recs, max_images, seed)
+    click.echo(f"{len(recs[:max_images] if max_images else recs)} photos from groups "
+               f"{sorted({str(r.group) for r in (recs[:max_images] if max_images else recs)})}")
     names = list(P.PERTURBATIONS) if perturbations == "all" else perturbations.split(",")
     df = run_robustness(recs, pipe, lambda r: resolve(r), out, perturbations=names, max_images=max_images)
     click.echo(f"{len(df)} rows -> {out}/robustness_summary.csv")

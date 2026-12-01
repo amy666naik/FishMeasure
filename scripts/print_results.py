@@ -65,6 +65,26 @@ corr = load(Path("models/length_corrector.json"))
 if corr:
     print(f"\nlearned correction (validation groups): MAE {fmt(corr.get('val_mae_raw_cm'))} -> {fmt(corr.get('val_mae_corrected_cm'))} cm, "
           f"used: {corr.get('use_corrector')}")
+for run in ("autofish_test_v2", "autofish_test_corrected_v2", "autofish_test_oracle"):
+    s = load(R / run / "summary.json")
+    if s:
+        keep = ("n_gt", "n_tp", "n_fp", "recall", "precision", "species_acc", "mae_cm", "mae_cm_ci", "mape_pct", "mape_pct_ci",
+                "bias_cm", "median_ae_cm", "within_1cm_pct", "within_5pct_pct")
+        print(f"{run}: " + json.dumps({k: s[k] for k in keep if k in s}, default=float))
+
+p = R / "autofish_test_corrected_v2" / "instances.csv"
+if p.exists():
+    from fishmeasure.models import species_key
+
+    df = pd.read_csv(p)
+    df = df[(df["matched"] == True) & df["true_length_cm"].notna() & df["true_species"].notna()].copy()  # noqa: E712
+    df["err"] = df["length_cm"] - df["true_length_cm"]
+    df["ok"] = [species_key(a) == species_key(b) for a, b in zip(df["pred_species"], df["true_species"])]
+    t = df.groupby("true_species").agg(n=("err", "size"), true_mean_cm=("true_length_cm", "mean"), mae_cm=("err", lambda e: e.abs().mean()),
+                                       bias_cm=("err", "mean"), species_acc_pct=("ok", lambda x: 100 * x.mean()))
+    t["mape_pct"] = df.assign(ape=100 * df["err"].abs() / df["true_length_cm"]).groupby("true_species")["ape"].mean()
+    print("\n## Per species (predicted masks + learned correction)")
+    print(t.round(2).to_csv())
 
 rob = R / "robustness_v2" / "robustness_summary.csv"
 if rob.exists():
@@ -73,11 +93,22 @@ if rob.exists():
     print(df.pivot_table(index="perturbation", columns="level", values="mape_pct").round(2).to_string())
     print("\n## Fish found (recall %) by severity level")
     print(df.pivot_table(index="perturbation", columns="level", values="recall_pct").round(1).to_string())
+    if "species_acc_pct" in df:
+        print("\n## Species accuracy % by severity level")
+        print(df.pivot_table(index="perturbation", columns="level", values="species_acc_pct").round(1).to_string())
     if "mape_naive_pct" in df:
         t = df[df["perturbation"] == "camera_tilt"][["level", "param", "mape_pct", "mape_naive_pct"]].round(2)
         print("\n## Camera tilt: with vs without perspective correction (MAPE %)")
         print(t.to_string(index=False))
+    print("\n## robustness_summary.csv")
+    print(df.round(3).to_csv(index=False))
 
 ind = R / "indicators_v2" / "INDICATORS.md"
 if ind.exists():
     print("\n" + ind.read_text())
+sens = R / "indicators_v2" / "indicator_sensitivity.csv"
+if sens.exists():
+    s = pd.read_csv(sens)
+    s = s[s["bias_pct"].round(1).isin([-10.0, -5.0, -2.0, 0.0, 2.0, 5.0, 10.0])]
+    print("## Indicator sensitivity to a length bias (true lengths x (1 + bias))")
+    print(s[["species", "bias_pct", "p_mat", "p_opt", "p_mega"]].round(3).to_csv(index=False))
