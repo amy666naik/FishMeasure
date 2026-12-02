@@ -23,6 +23,17 @@ is an open, tested pipeline for that, built around three questions:
 ![FishMeasure on a synthetic test photo](docs/img/demo_synthetic.jpg)
 <sub>Synthetic test photo taken at a 30 degree tilt, measured from the printed ArUco board. Masks here are ground truth (geometry demo); white lines are the measured midlines.</sub>
 
+## At a glance
+
+| Held-out AutoFish photos | Result |
+|:--|:--|
+| Fish found | 99.3% of 3,759 fish |
+| Species accuracy | 99.6% |
+| Mask quality | mAP50-95 93.6 |
+| Length error | 1.7% on separated fish, 3.6% on all fish (MAE 1.11 cm) |
+| 40° camera tilt | 5.5% error with perspective correction, 27.5% without |
+| Tests | 65 automated tests, run on every push |
+
 ## How it works
 
 ```mermaid
