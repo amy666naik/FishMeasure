@@ -20,19 +20,19 @@ is an open, tested pipeline for that, built around three questions:
 3. **Does the error matter for management?** Lengths become weights (FishBase length-weight relations)
    and Froese (2004) indicators, and a sensitivity analysis shows how a measurement bias shifts them.
 
-![FishMeasure on a synthetic test photo](docs/img/demo_synthetic.jpg)
-<sub>Synthetic test photo taken at a 30 degree tilt, measured from the printed ArUco board. Masks here are ground truth (geometry demo); white lines are the measured midlines.</sub>
+![Two fish on a printed board, photographed from the side, with their measured lengths: 35.1 and 27.8 cm](docs/img/card.jpg)
+<sub>A drawn test photo, taken at a 34 degree tilt and measured by this code from the printed board. The fish were drawn 35.2 and 27.9 cm long. The outlines were given to it here; on real photos a trained model finds them.</sub>
 
 ## At a glance
 
 | Held-out AutoFish photos | Result |
 |:--|:--|
-| Fish found | 99.3% of 3,759 fish |
+| Fish found | 99.3% of 3,759 (each fish is in several photos) |
 | Species accuracy | 99.6% |
 | Mask quality | mAP50-95 93.6 |
 | Length error | 1.7% on separated fish, 3.6% on all fish (MAE 1.11 cm) |
 | 40° camera tilt | 5.5% error with perspective correction, 27.5% without |
-| Tests | 65 automated tests, run on every push |
+| Tests | 71 automated tests, run on every push |
 
 ## How it works
 
@@ -205,7 +205,7 @@ fishmeasure make-synthetic --out data/synthetic
 fishmeasure evaluate --manifest data/synthetic/manifest.json --split test \
     --oracle-masks --oracle-species --board data/synthetic/board.yaml --cls "" --out reports/synthetic_eval
 
-# print a measuring board (check the 10 cm bar after printing)
+# print a measuring board (check the 10 cm bar after printing); A4 and A3 are ready-made in docs/boards
 fishmeasure make-board --preset a3 --out board_a3.pdf
 
 # measure your own photos once models are trained
@@ -280,6 +280,17 @@ None of the public datasets contains Red Sea reef fish. The plan this code suppo
    and FishBase parameters to `configs/species.yaml`.
 3. Convert, then retrain the **classifier** (the class-agnostic segmenter usually transfers; fine-tune it
    if masks look poor) and re-run `evaluate`, `robustness` and `indicators`.
+
+## Help make it better
+
+* **Do you work with fish, or live near a market?** Ten photos of fish that were also measured by hand would show how
+  FishMeasure does outside the lab. Print the [A4](docs/boards/board_a4.pdf) or [A3](docs/boards/board_a3.pdf) board and
+  [tell me about them](https://github.com/amy666naik/FishMeasure/issues/new?template=photos.yml).
+* **Do you know a species well?** Its numbers take a few minutes to add, and no Python.
+* **Do you write code?** The [open issues](https://github.com/amy666naik/FishMeasure/issues) say what is wanted and which
+  files to look in, and [CONTRIBUTING.md](CONTRIBUTING.md) starts from zero.
+
+Working on fish monitoring yourself? I'd like to [hear about it](https://www.linkedin.com/in/ameena-naik-a72580287).
 
 ## Repository layout
 

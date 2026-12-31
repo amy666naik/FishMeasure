@@ -1,13 +1,13 @@
 # Field pilot protocol: how do photo settings change measurement error?
 
-This protocol tests the question in the project brief directly: how do image settings (camera angle,
-distance, light, background) change the accuracy of species ID and length from catch photos? It is
+This protocol answers one question with real fish: how do image settings (camera angle, distance,
+light, background) change the accuracy of species ID and length from catch photos? It is
 designed for one person with a phone, a printed measuring board and a measuring tape, at a landing
 site or fish market, in two or three mornings.
 
 ## Materials
 
-* Measuring board: `fishmeasure make-board --preset a3 --out board_a3.pdf` (fish up to about 38 cm)
+* Measuring board: [A3](boards/board_a3.pdf) (fish up to about 38 cm), [A4](boards/board_a4.pdf) (up to about 25 cm)
   or `--preset large` (60 x 40 cm, print at a copy shop or tile it). Print at 100% scale and check
   the 10 cm bar with a ruler. Laminate it or put it in a clear sleeve; flatten it on a rigid sheet.
 * A fish measuring board or tape for the hand-measured total length (snout to tip of the tail, lobes

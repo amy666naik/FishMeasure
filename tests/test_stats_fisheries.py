@@ -1,8 +1,17 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from fishmeasure.fisheries import SpeciesParams, catch_summary, froese_indicators, indicator_sensitivity, length_frequency
+from fishmeasure.fisheries import (
+    SpeciesParams,
+    catch_summary,
+    froese_indicators,
+    indicator_sensitivity,
+    length_frequency,
+    load_species_params,
+)
 from fishmeasure.stats import bland_altman, bootstrap_ci, cluster_robust_ols, length_errors, mixed_model, paired_comparison
 
 
@@ -97,3 +106,17 @@ def test_sensitivity_zero_bias_is_zero_change():
 def test_length_frequency_counts():
     lf = length_frequency([10.2, 10.7, 11.5, 13.0], bin_cm=1.0)
     assert lf["count"].sum() == 4
+
+
+SPECIES = load_species_params(Path(__file__).parent.parent / "configs" / "species.yaml")
+
+
+@pytest.mark.parametrize("name", SPECIES)
+def test_the_numbers_of_a_species_make_sense(name):
+    """Catches a swapped column or a slipped decimal when somebody adds a species."""
+    p = SPECIES[name]
+    assert p.common_name and p.source, "say what the fish is called and where the numbers are from"
+    assert 0 < p.lm_cm < p.lmax_cm < 2000
+    assert 2.5 < p.lwr_b < 3.5
+    heavy = p.weight_g(p.lmax_cm) / p.lmax_cm ** 3  # 0.01 is an ordinary fish, an eel is near 0.001 and a pufferfish near 0.03
+    assert 0.0005 < heavy < 0.05

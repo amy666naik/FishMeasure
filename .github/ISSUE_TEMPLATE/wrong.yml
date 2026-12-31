@@ -1,0 +1,29 @@
+name: It measured or named a fish wrong
+description: What the photo showed, and what FishMeasure said.
+labels: [bug]
+body:
+  - type: textarea
+    id: photo
+    attributes:
+      label: The photo
+      description: Drag it in here if you may share it. If not, describe it.
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: What is it really?
+      placeholder: "Rastrelliger kanagurta, 24.5 cm total length, measured with a tape"
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: What did FishMeasure say?
+    validations:
+      required: true
+  - type: input
+    id: how
+    attributes:
+      label: Which command or notebook, and which board?
+      placeholder: fishmeasure measure photos/ --board a3

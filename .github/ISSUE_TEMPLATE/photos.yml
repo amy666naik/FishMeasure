@@ -1,0 +1,40 @@
+name: I have fish photos, or could take some
+description: For anyone who works with fish, a market stall included. No code needed.
+labels: [help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        FishMeasure has only been tested on indoor photos of North Sea fish. Photos from anywhere else, of fish that someone also measured by hand, would show how it does in the real world. Ten fish are already useful.
+
+        Print a measuring board at 100% size and lay the fish flat in the middle: [A4, for fish up to about 25 cm](https://github.com/amy666naik/FishMeasure/blob/main/docs/boards/board_a4.pdf) or [A3, up to about 38 cm](https://github.com/amy666naik/FishMeasure/blob/main/docs/boards/board_a3.pdf). Please ask the owner of the fish first, and keep people out of the picture.
+  - type: input
+    id: where
+    attributes:
+      label: Which fish, and where?
+      placeholder: Mackerel and sardines, a fish market in Mangaluru
+    validations:
+      required: true
+  - type: dropdown
+    id: board
+    attributes:
+      label: Are they on a printed board?
+      options:
+        - "Yes, on a FishMeasure board"
+        - No, but something of a known size is in the picture
+        - No
+        - I haven't taken them yet
+  - type: input
+    id: length
+    attributes:
+      label: How were they measured by hand?
+      placeholder: Total length with a tape, to the nearest half centimetre
+  - type: dropdown
+    id: use
+    attributes:
+      label: How may the photos be used?
+      options:
+        - Testing, and shown here with my name
+        - Testing, and shown here without my name
+        - Testing only
+        - Let's talk about it first
